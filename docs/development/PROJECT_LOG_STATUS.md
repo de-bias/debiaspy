@@ -26,8 +26,8 @@ detailed tasks and acceptance criteria.
 - **Package layout:** `src` layout with a flat set of public modules
 - **Public interface:** the bias-measurement functions, inverse-penetration
   adjustment and overall, pair-level, distributional and residual/spatial flow
-  validation are implemented and exported; other adjustment methods and
-  multi-method flow validation remain planned
+  validation are implemented and exported, including multi-method preparation,
+  margins and validation helpers; other adjustment methods remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
 - **Tutorials:** the planned tutorial sequence exists as placeholders and will
@@ -81,6 +81,13 @@ global Moran's I and optional Local Moran/LISA diagnostics with permutation
 p-values and multiple-testing adjustment. Optional Matplotlib figures show
 residual distributions, relationships and coordinate maps.
 
+All seven functions in `validate_flow_methods.py` are implemented and publicly
+exported. They prepare adjusted tables with original MPD flows, construct
+origin/destination totals and apply the overall, residual, distributional and
+residual-structure validators across named methods. They reuse the individual
+validators and preserve method names and order. Integration tests exercise
+complete workflows with the real validators.
+
 ## Active development
 
 The immediate development programme is organised through GitHub issues. Work
@@ -103,8 +110,6 @@ The next planned areas are:
   [#8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
-- **Remaining flow validation:** multi-method validation
-  ([issue #14](https://github.com/de-bias/debiaspy/issues/14))
 - **Visualisation:** validation plotting after validation outputs are stable
   ([issue #15](https://github.com/de-bias/debiaspy/issues/15))
 - **Bayesian adjustment:** agreement on the Python backend and parity strategy
@@ -149,12 +154,16 @@ the complete function-level plan.
 
 - The package is not yet a stable release.
 - Adjustment modules other than inverse penetration remain placeholders on
-  `main`. Multi-method flow validation is not yet implemented on `main`.
+  `main`.
 - Overall validation defaults to strictly positive, finite matched flows;
   `drop_zeros=False` includes zero and negative values. With `na_rm=False`,
   metrics retain R's different missing-value rules. Both validators match only
   on origin/destination: unmatched pairs are excluded and duplicate keys can
   expand rows; provider labels are not join keys.
+- The multi-method overall wrapper has different defaults from the individual
+  overall validator: all comparisons, `drop_zeros=False` and
+  `return_joined=False`. Pass explicit options when consistent settings are
+  needed across individual and multi-method calls.
 - Distribution validation uses union OD support, fills missing flows with zero
   and smooths shares. Zero reference totals are excluded from origin summaries.
   An empty adjusted table can therefore produce smoothed comparison shares;
@@ -169,6 +178,22 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **13 December 2026, 18:28 UTC — multi-method flow validation:** merged
+  Massimiliano Luca's implementation through
+  [PR #26](https://github.com/de-bias/debiaspy/pull/26), implementing the seven
+  helpers in [issue #14](https://github.com/de-bias/debiaspy/issues/14). Carmen
+  reviewed method naming and order, flow preparation, origin/destination
+  margins, all validation routes and method selection. Nine end-to-end
+  scenarios, comprising 47 output tables, agreed with the current R
+  implementation. Added 20 integration tests using the real validators,
+  covering complete workflows, custom columns, missing values, zero flows,
+  margins, seeded spatial diagnostics and method-specific errors. All 478
+  package tests, Ruff linting, formatting and documentation rendering passed
+  after integration with current `main`. Updated the README, API mapping and
+  outdated dependency notes, and checked that the README example runs.
+  Review and integration used AI assistance under Carmen's direction. No
+  dependencies changed.
 
 - **13 December 2026, 18:12 UTC — residual and spatial flow validation:**
   merged Massimiliano Luca's implementation through
