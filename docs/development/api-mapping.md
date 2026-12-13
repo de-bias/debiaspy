@@ -44,13 +44,13 @@ than one public function.
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_distribution()` | Implemented |
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_residuals()` | Implemented |
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_residual_structure()` | Implemented |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_prepare_output()` | Planned |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_prepare_outputs()` | Planned |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_overall_methods()` | Planned |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_residual_methods()` | Planned |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_distribution_methods()` | Planned |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_residual_structure_methods()` | Planned |
-| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_margins()` | Planned |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_prepare_output()` | Implemented |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_prepare_outputs()` | Implemented |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_overall_methods()` | Implemented |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_residual_methods()` | Implemented |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_distribution_methods()` | Implemented |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_residual_structure_methods()` | Implemented |
+| `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_margins()` | Implemented |
 | `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_metrics()` | Planned |
 | `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_residuals()` | Planned |
 | `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_scatter()` | Planned |
@@ -108,6 +108,31 @@ and a non-empty sequence of valid comparison IDs. `method_name=None` represents
 the missing R method label. Pandas uses positional indices and NaN for numeric
 missing values. Error and warning classes are Python equivalents of R
 conditions; exact R message formatting is not reproduced.
+
+## Multi-method validation
+
+All seven functions in `validate_flow_methods.py` are implemented and publicly
+exported. Preparation joins original MPD flows to adjusted outputs on OD keys,
+preserving an existing `flow` as `adjusted_input_flow`. Margin preparation
+independently sums each method and the benchmark by origin or destination.
+Missing values are omitted from sums; all-missing groups sum to zero.
+
+The four `_methods()` functions call the corresponding real single-output
+validators without duplicating their calculations. Methods are supplied as an
+ordered mapping with non-empty string keys; results preserve method names and
+order. Empty mappings return empty dictionaries. Residual-structure validation
+also accepts an ordered method selection. Repeated selections are rejected
+because Python dictionary keys must be unique. Invalid inputs identify the
+method and retain the original exception as their cause. Column collisions
+receive explicit errors rather than silent suffixes.
+
+Defaults follow the R multi-method functions. In particular, overall validation
+uses all comparisons, keeps zero flows and omits joined data by default, unlike
+the single-output validator's defaults. Other options pass through unchanged.
+Tests cover recorded R call defaults, explicit preparation/margin calculations
+and end-to-end execution with the real validators, including custom columns,
+missing values, zero flows, margins and seeded spatial diagnostics. No new
+dependencies are needed.
 
 ## Residual and spatial-structure parity
 

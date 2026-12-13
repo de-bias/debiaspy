@@ -17,9 +17,11 @@ spatial and temporal aggregation and a validation target. Examples include trade
 of goods, Internet traffic, supply chains and other forms of interaction between
 places.
 
-The population coverage measurement API, inverse-penetration adjustment, and
-overall, pair-level, distributional and residual/spatial flow validation are implemented. Other
-adjustment and validation methods remain under development.
+Population coverage measurement, inverse-penetration adjustment and overall,
+pair-level, distributional and residual/spatial flow validation are implemented.
+Multi-method validation helpers prepare and compare several adjusted outputs
+against a shared benchmark. Other adjustment methods and dedicated validation
+plotting functions remain under development.
 
 ## Installation for development
 
@@ -222,6 +224,64 @@ reproducible. Optional covariate and geometry tables provide correlations and
 map-ready data. `make_plots=True` returns Matplotlib figures, with a coordinate
 map when both `x_col` and `y_col` are supplied.
 
+## Comparing several adjustment methods
+
+The functions ending in `_methods()` apply an existing validator to each named
+set of adjusted results. They return a dictionary keyed by method name and do
+not introduce different metric calculations.
+
+Use `validate_flow_prepare_outputs()` to attach the original MPD flows before
+comparing results. This small example uses illustrative adjusted estimates:
+
+```python
+import pandas as pd
+
+from debiaspy import (
+    validate_flow_margins,
+    validate_flow_overall_methods,
+    validate_flow_prepare_outputs,
+    validate_flow_residual_methods,
+)
+
+mpd = pd.DataFrame(
+    {
+        "origin": ["A", "A", "B", "B"],
+        "destination": ["X", "Y", "X", "Y"],
+        "flow": [100, 50, 25, 75],
+    }
+)
+benchmark = mpd.assign(flow=[90, 65, 35, 70])
+keys = mpd[["origin", "destination"]]
+adjusted_outputs = {
+    "method_a": keys.assign(flow_adj=[92, 62, 33, 72]),
+    "method_b": keys.assign(flow_adj=[96, 58, 30, 78]),
+}
+prepared = validate_flow_prepare_outputs(adjusted_outputs, mpd)
+overall = validate_flow_overall_methods(prepared, benchmark)
+method_a_metrics = overall["method_a"]["summary"]
+
+# Compare total outflows from each origin rather than individual OD flows.
+margins = validate_flow_margins(prepared, benchmark, role="origin")
+origin_residuals = validate_flow_residual_methods(
+    margins["adjusted_outputs"], margins["benchmark"]
+)
+```
+
+Preparation preserves an existing adjusted-table `flow` column as
+`adjusted_input_flow`, then attaches the original MPD values as `flow`.
+`validate_flow_prepare_output()` prepares just one table. Margin construction
+also supports `role="destination"` for total inflows.
+
+`validate_flow_overall_methods()` defaults to all three comparisons,
+`drop_zeros=False` and `return_joined=False`. These differ from the single-method
+`validate_flow_overall()` defaults; pass explicit options to change them.
+`validate_flow_distribution_methods()` and
+`validate_flow_residual_structure_methods()` provide the equivalent
+distributional and spatial diagnostics. The latter accepts `methods` to select
+methods in a specified order. Other validator options are passed through.
+Method names and dictionary order are retained; errors identify the failing
+method. No additional dependencies are needed.
+
 ## Flow-distribution validation
 
 `validate_flow_distribution()` compares each origin's allocation across
@@ -318,8 +378,8 @@ meaningful tests with new or changed functions.
 
 The source files are organised around the main package tasks: measuring bias,
 adjusting flows, validating outputs, plotting diagnostics and loading example
-data. `measure_bias.py`, `adjust_inverse_penetration.py`, the overall, pair-level
-and distributional/residual/spatial functions in `validate_flows.py`, and their shared private
+data. `measure_bias.py`, `adjust_inverse_penetration.py`, `example_data.py`,
+`validate_flows.py`, `validate_flow_methods.py` and their shared private
 comparison/distribution helpers are implemented. Most other modules remain
 placeholders. The module layout includes:
 
