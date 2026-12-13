@@ -25,9 +25,9 @@ detailed tasks and acceptance criteria.
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
 - **Public interface:** the bias-measurement functions, inverse-penetration
-  adjustment and overall, pair-level and distributional flow validation are
-  implemented and exported; other adjustment and flow-validation methods remain
-  planned
+  adjustment and overall, pair-level, distributional and residual/spatial flow
+  validation are implemented and exported; other adjustment methods and
+  multi-method flow validation remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
 - **Tutorials:** the planned tutorial sequence exists as placeholders and will
@@ -74,6 +74,13 @@ Jensen–Shannon divergence, with optional benchmark-weighted summaries and
 origin/OD-level detail. Private distribution calculations in
 `distribution_metrics.py` are reused by measurement and flow validation.
 
+`validate_flow_residuals()` and `validate_flow_residual_structure()` are
+implemented and publicly exported. They provide OD residuals, improvement
+measures, standard-deviation thresholds, area-level aggregation, correlations,
+global Moran's I and optional Local Moran/LISA diagnostics with permutation
+p-values and multiple-testing adjustment. Optional Matplotlib figures show
+residual distributions, relationships and coordinate maps.
+
 ## Active development
 
 The immediate development programme is organised through GitHub issues. Work
@@ -96,10 +103,8 @@ The next planned areas are:
   [#8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
-- **Remaining flow validation:** residual, spatial and
-  multi-method validation
-  ([#13](https://github.com/de-bias/debiaspy/issues/13) and
-  [#14](https://github.com/de-bias/debiaspy/issues/14))
+- **Remaining flow validation:** multi-method validation
+  ([issue #14](https://github.com/de-bias/debiaspy/issues/14))
 - **Visualisation:** validation plotting after validation outputs are stable
   ([issue #15](https://github.com/de-bias/debiaspy/issues/15))
 - **Bayesian adjustment:** agreement on the Python backend and parity strategy
@@ -144,8 +149,7 @@ the complete function-level plan.
 
 - The package is not yet a stable release.
 - Adjustment modules other than inverse penetration remain placeholders on
-  `main`. Residual, spatial and multi-method flow validation
-  are not yet implemented on `main`.
+  `main`. Multi-method flow validation is not yet implemented on `main`.
 - Overall validation defaults to strictly positive, finite matched flows;
   `drop_zeros=False` includes zero and negative values. With `na_rm=False`,
   metrics retain R's different missing-value rules. Both validators match only
@@ -165,6 +169,21 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **13 December 2026, 18:12 UTC — residual and spatial flow validation:**
+  merged Massimiliano Luca's implementation through
+  [PR #33](https://github.com/de-bias/debiaspy/pull/33), completing
+  [issue #13](https://github.com/de-bias/debiaspy/issues/13). Carmen reviewed
+  residual calculations, improvement measures, aggregation, correlations,
+  neighbour weights, areas without neighbours, global and local Moran
+  statistics, permutation p-values and cluster classifications against R.
+  All 22 tested scenarios, comprising 135 output tables, agreed with the
+  current R implementation. The documented behaviour was retained. All 387
+  package tests passed, including 98 residual tests, alongside Ruff linting,
+  formatting and documentation rendering. The four optional plots were
+  inspected and rendered correctly. Review and integration used AI assistance
+  under Carmen's direction. No dependencies changed. Multi-method PR #26
+  remains for review.
 
 - **13 December 2026, 17:53 UTC — flow-distribution validation:** merged
   Massimiliano Luca's implementation through
