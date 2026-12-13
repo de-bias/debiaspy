@@ -1,4 +1,7 @@
-"""Check orchestration separately from the pending single-output validators."""
+"""Check argument forwarding independently of single-output calculations.
+
+Real-validator workflows are covered in test_validate_flow_methods_integration.py.
+"""
 
 import warnings
 from pathlib import Path

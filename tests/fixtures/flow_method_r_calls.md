@@ -16,5 +16,8 @@ The recording functions accept `adj_df`, `benchmark_od_df`, `method_name` and
 Export the rows using `write.csv(..., row.names = FALSE)`.
 
 The fixture verifies dispatch arguments, method IDs and defaults. It does not
-contain numerical validation results. Python core validators are still pending;
-recording test doubles are used solely to check wrapper orchestration.
+contain numerical validation results. Recording test doubles are used solely
+to check wrapper orchestration. The core validators were unavailable when this
+fixture was created; they are now implemented. Separate tests in
+`tests/test_validate_flow_methods_integration.py` exercise the real validators,
+including complete preparation, margin and multi-method validation workflows.

@@ -157,11 +157,10 @@ def validate_flow_overall_methods(
     dict[str, Any]
         Unmodified core-validator results keyed by method ID.
 
-    Raises
-    ------
-    NotImplementedError
-        If ``validate_flow_overall`` is not yet available in ``validate_flows``.
-        An empty mapping returns an empty dictionary without calling a validator.
+    Notes
+    -----
+    Calls the implemented ``validate_flow_overall`` for each method. An empty
+    mapping returns an empty dictionary without calling a validator.
     """
     return _apply_flow_validation(
         adjusted_outputs,
@@ -201,11 +200,10 @@ def validate_flow_residual_methods(
     dict[str, Any]
         Unmodified residual-validation results keyed by method ID.
 
-    Raises
-    ------
-    NotImplementedError
-        If ``validate_flow_residuals`` is not yet available in ``validate_flows``.
-        Empty mappings return an empty dictionary without calling a validator.
+    Notes
+    -----
+    Calls the implemented ``validate_flow_residuals`` for each method. Empty
+    mappings return an empty dictionary without calling a validator.
     """
     return _apply_flow_validation(
         adjusted_outputs,
@@ -247,11 +245,10 @@ def validate_flow_distribution_methods(
     dict[str, Any]
         Unmodified distribution-validation results keyed by method ID.
 
-    Raises
-    ------
-    NotImplementedError
-        If ``validate_flow_distribution`` is unavailable in ``validate_flows``.
-        Empty mappings return an empty dictionary without calling a validator.
+    Notes
+    -----
+    Calls the implemented ``validate_flow_distribution`` for each method. Empty
+    mappings return an empty dictionary without calling a validator.
     """
     return _apply_flow_validation(
         adjusted_outputs,
@@ -297,11 +294,10 @@ def validate_flow_residual_structure_methods(
     dict[str, Any]
         Unmodified structure-validation results in the requested method order.
 
-    Raises
-    ------
-    NotImplementedError
-        If ``validate_flow_residual_structure`` is unavailable in
-        ``validate_flows``. Empty selections do not call a validator.
+    Notes
+    -----
+    Calls the implemented ``validate_flow_residual_structure`` for each selected
+    method. Empty selections do not call a validator.
     """
     return _apply_flow_validation(
         adjusted_outputs,
@@ -347,7 +343,7 @@ def _apply_flow_validation(
             f"Method {selected[0]!r}: {', '.join(reserved)} is derived from "
             "`adjusted_outputs` and must not be supplied."
         )
-    # Resolve at call time so preparation remains usable before the core ports land.
+    # Resolve at call time so every method uses the shared validator implementation.
     validator = getattr(validate_flows, validator_name, None)
     if validator is None:
         raise NotImplementedError(
