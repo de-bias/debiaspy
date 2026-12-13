@@ -18,7 +18,8 @@ of goods, Internet traffic, supply chains and other forms of interaction between
 places.
 
 Implemented functionality includes population coverage measurement,
-inverse-penetration and selection-rate adjustment alongside overall, pair-level,
+inverse-penetration, selection-rate and selection-rate II adjustment alongside
+overall, pair-level,
 distributional and residual/spatial flow validation.
 Multi-method validation helpers prepare and compare several adjusted outputs
 against a shared benchmark. Other adjustment methods and dedicated validation
@@ -198,6 +199,68 @@ origin, and `"od"` compares matched rows. Missing adjusted values are omitted
 from loss sums, so an all-missing OD loss is zero. Benchmarks used for fitting
 do not constitute an independent validation set.
 See the [development verification guide](docs/development/api-mapping.md#selection-rate-verification)
+for reference checks and interface differences.
+
+## Selection Rate II adjustment
+
+`adjust_selection_rate2()` multiplies flow by the nonlinear correction
+`p * (exp(-k) - 1) / (exp(-k*p) - 1)`, where `p` is active users/population:
+
+```python
+import pandas as pd
+
+from debiaspy import adjust_selection_rate2
+
+flows = pd.DataFrame(
+    {
+        "origin": ["A", "B"],
+        "destination": ["B", "A"],
+        "flow": [10, 20],
+        "mpd_source": ["s", "s"],
+    }
+)
+coverage = pd.DataFrame(
+    {
+        "origin": ["A", "B"],
+        "population": [100, 200],
+        "user_count": [25, 100],
+        "mpd_source": ["s", "s"],
+    }
+)
+adjusted = adjust_selection_rate2(flows, coverage, k=1)
+# adjusted["flow_adj"] is approximately [7.144245, 16.065307].
+```
+
+The factor can be below 1 and reduce observed flows. Choose origin, destination
+or geometric-mean weighting with `weight_by`. Supply `group_cols` for strata
+present in both tables; the same group values identify the origin and destination
+lookups. Population and users are summed by area/source/group before taking
+their ratio, including repeated coverage records.
+
+Legacy coverage uses `origin`, `population`, `user_count` and `mpd_source`.
+When present, separate endpoint counts take precedence. This schema has
+`origin`, `origin_population`, `origin_user_count`, `destination`,
+`destination_population`, `destination_user_count` and `mpd_source`.
+
+A fixed positive `k` overrides calibration. If `k` is omitted, a supplied
+`benchmark_od_df` selects one global `k` from `k_grid` (default 0.1 to 5
+in steps of 0.1). The benchmark has origin, destination and a flow column
+(`flow_col_bench`, default `"flow"`). Without a benchmark, `k=1`.
+The result includes both endpoint weights, `weight_missing` and `flow_adj`.
+`keep_cols` retains requested extra columns from the input flow table.
+`clip_min` and `clip_max` bound valid weights. The selected value is in
+`adjusted.attrs["k"]`; calibrated results also contain the `k`/`loss` DataFrame
+`adjusted.attrs["k_calibration"]`. Neither input is modified.
+
+Invalid coverage leaves missing weights. Penetration is limited to [0, 1];
+a zero penetration ultimately produces a missing weight, while full penetration
+produces weight 1. Missing identifiers and missing group values are retained.
+Calibration matches only overlapping origin/destination pairs, ignoring source
+and group columns, with one parameter for the entire call.
+`calibration_aggregate="origin"` compares totals by origin, and `"od"`
+compares matched rows. Missing adjusted values are omitted from loss sums, so
+an all-missing OD loss is zero. Benchmarks used for fitting do not constitute
+an independent validation set. See the [development verification guide](docs/development/api-mapping.md#selection-rate-ii-verification)
 for reference checks and interface differences.
 
 ## Overall and pair-level flow validation
@@ -451,7 +514,7 @@ meaningful tests with new or changed functions.
 The source files are organised around the main package tasks: measuring bias,
 adjusting flows, validating outputs, plotting diagnostics and loading example
 data. `measure_bias.py`, `adjust_inverse_penetration.py`,
-`adjust_selection_rate.py`, `example_data.py`,
+`adjust_selection_rate.py`, `adjust_selection_rate2.py`, `example_data.py`,
 `validate_flows.py`, `validate_flow_methods.py` and their shared private
 comparison/distribution helpers are implemented. Most other modules remain
 placeholders. The module layout includes:

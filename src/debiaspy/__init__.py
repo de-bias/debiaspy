@@ -2,6 +2,7 @@
 
 from debiaspy.adjust_inverse_penetration import adjust_inverse_penetration
 from debiaspy.adjust_selection_rate import adjust_selection_rate
+from debiaspy.adjust_selection_rate2 import adjust_selection_rate2
 from debiaspy.example_data import debiaspy_example_data
 from debiaspy.measure_bias import (
     measure_bias,
@@ -31,6 +32,7 @@ __all__ = [
     "__version__",
     "adjust_inverse_penetration",
     "adjust_selection_rate",
+    "adjust_selection_rate2",
     "debiaspy_example_data",
     "measure_bias",
     "measure_bias_distribution",
