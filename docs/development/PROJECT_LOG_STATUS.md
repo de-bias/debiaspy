@@ -1,6 +1,6 @@
 # Project log and status
 
-Last reviewed: 15 November 2026
+Last reviewed: 13 December 2026
 
 ## Purpose
 
@@ -24,9 +24,10 @@ detailed tasks and acceptance criteria.
 - **Dependency security:** Pillow 13.0.0 is locked; GitHub reported zero open
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
-- **Public interface:** the bias-measurement functions and inverse-penetration
-  adjustment are implemented and exported; other adjustment methods and
-  flow-validation interfaces remain planned
+- **Public interface:** the bias-measurement functions, inverse-penetration
+  adjustment and overall, pair-level, distributional and residual/spatial flow
+  validation are implemented and exported, including multi-method preparation,
+  margins and validation helpers; other adjustment methods remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
 - **Tutorials:** the planned tutorial sequence exists as placeholders and will
@@ -60,6 +61,33 @@ the R loader's coverage construction and filtering order.
 The repository also contains the package scaffold, developer tooling,
 contribution guidance and the initial Quarto documentation website.
 
+`validate_flow_overall()` and `validate_flow_pairs()` are implemented in
+`src/debiaspy/validate_flows.py` and publicly exported. Overall validation
+provides metrics for adjusted versus benchmark, raw versus benchmark and raw
+versus adjusted comparisons. Pair-level validation returns matched flows and
+signed differences. Private comparison conventions are shared through
+`flow_comparisons.py`.
+
+`validate_flow_distribution()` is implemented and publicly exported. It
+compares destination shares within each origin using directional KL and
+Jensen–Shannon divergence, with optional benchmark-weighted summaries and
+origin/OD-level detail. Private distribution calculations in
+`distribution_metrics.py` are reused by measurement and flow validation.
+
+`validate_flow_residuals()` and `validate_flow_residual_structure()` are
+implemented and publicly exported. They provide OD residuals, improvement
+measures, standard-deviation thresholds, area-level aggregation, correlations,
+global Moran's I and optional Local Moran/LISA diagnostics with permutation
+p-values and multiple-testing adjustment. Optional Matplotlib figures show
+residual distributions, relationships and coordinate maps.
+
+All seven functions in `validate_flow_methods.py` are implemented and publicly
+exported. They prepare adjusted tables with original MPD flows, construct
+origin/destination totals and apply the overall, residual, distributional and
+residual-structure validators across named methods. They reuse the individual
+validators and preserve method names and order. Integration tests exercise
+complete workflows with the real validators.
+
 ## Active development
 
 The immediate development programme is organised through GitHub issues. Work
@@ -82,12 +110,6 @@ The next planned areas are:
   [#8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
-- **Flow validation:** overall, pair-level, distributional, residual, spatial
-  and multi-method validation
-  ([#11](https://github.com/de-bias/debiaspy/issues/11),
-  [#12](https://github.com/de-bias/debiaspy/issues/12),
-  [#13](https://github.com/de-bias/debiaspy/issues/13) and
-  [#14](https://github.com/de-bias/debiaspy/issues/14))
 - **Visualisation:** validation plotting after validation outputs are stable
   ([issue #15](https://github.com/de-bias/debiaspy/issues/15))
 - **Bayesian adjustment:** agreement on the Python backend and parity strategy
@@ -131,8 +153,21 @@ the complete function-level plan.
 ## Known limitations
 
 - The package is not yet a stable release.
-- Adjustment modules other than inverse penetration and the flow-validation
-  modules remain placeholders on `main`.
+- Adjustment modules other than inverse penetration remain placeholders on
+  `main`.
+- Overall validation defaults to strictly positive, finite matched flows;
+  `drop_zeros=False` includes zero and negative values. With `na_rm=False`,
+  metrics retain R's different missing-value rules. Both validators match only
+  on origin/destination: unmatched pairs are excluded and duplicate keys can
+  expand rows; provider labels are not join keys.
+- The multi-method overall wrapper has different defaults from the individual
+  overall validator: all comparisons, `drop_zeros=False` and
+  `return_joined=False`. Pass explicit options when consistent settings are
+  needed across individual and multi-method calls.
+- Distribution validation uses union OD support, fills missing flows with zero
+  and smooths shares. Zero reference totals are excluded from origin summaries.
+  An empty adjusted table can therefore produce smoothed comparison shares;
+  inspect the returned zero-total flags when interpreting results.
 - The example loader derives coverage from selected travel-to-work outflows,
   rather than independent population-coverage counts, and excludes origins
   without positive MPD and Census totals before grid completion, as in R.
@@ -143,6 +178,64 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **13 December 2026, 18:28 UTC — multi-method flow validation:** merged
+  Massimiliano Luca's implementation through
+  [PR #26](https://github.com/de-bias/debiaspy/pull/26), implementing the seven
+  helpers in [issue #14](https://github.com/de-bias/debiaspy/issues/14). Carmen
+  reviewed method naming and order, flow preparation, origin/destination
+  margins, all validation routes and method selection. Nine end-to-end
+  scenarios, comprising 47 output tables, agreed with the current R
+  implementation. Added 20 integration tests using the real validators,
+  covering complete workflows, custom columns, missing values, zero flows,
+  margins, seeded spatial diagnostics and method-specific errors. All 478
+  package tests, Ruff linting, formatting and documentation rendering passed
+  after integration with current `main`. Updated the README, API mapping and
+  outdated dependency notes, and checked that the README example runs.
+  Review and integration used AI assistance under Carmen's direction. No
+  dependencies changed.
+
+- **13 December 2026, 18:12 UTC — residual and spatial flow validation:**
+  merged Massimiliano Luca's implementation through
+  [PR #33](https://github.com/de-bias/debiaspy/pull/33), completing
+  [issue #13](https://github.com/de-bias/debiaspy/issues/13). Carmen reviewed
+  residual calculations, improvement measures, aggregation, correlations,
+  neighbour weights, areas without neighbours, global and local Moran
+  statistics, permutation p-values and cluster classifications against R.
+  All 22 tested scenarios, comprising 135 output tables, agreed with the
+  current R implementation. The documented behaviour was retained. All 387
+  package tests passed, including 98 residual tests, alongside Ruff linting,
+  formatting and documentation rendering. The four optional plots were
+  inspected and rendered correctly. Review and integration used AI assistance
+  under Carmen's direction. No dependencies changed. Multi-method PR #26
+  remains for review.
+
+- **13 December 2026, 17:53 UTC — flow-distribution validation:** merged
+  Massimiliano Luca's implementation through
+  [PR #32](https://github.com/de-bias/debiaspy/pull/32), completing
+  [issue #12](https://github.com/de-bias/debiaspy/issues/12). Carmen reviewed
+  examples against R covering shares, absent pairs, zero totals, comparison
+  options, weighted summaries and invalid numerical inputs. Accepted the
+  documented improvement allowing an empty adjusted table without the optional
+  raw-flow column when benchmark support exists. All 289 package tests, Ruff
+  linting, formatting and documentation rendering passed after integration
+  with `main`. Tests include 22 stored R-reference scenarios and checks that
+  measurement reuses the shared distribution calculations correctly. Review
+  and integration used AI assistance under Carmen's direction. No dependencies
+  changed. Residual/spatial PR #33 and multi-method PR #26 remain for review.
+
+- **13 December 2026, 16:18 UTC — overall and pair-level flow validation:**
+  merged Massimiliano Luca's implementation through
+  [PR #31](https://github.com/de-bias/debiaspy/pull/31), completing
+  [issue #11](https://github.com/de-bias/debiaspy/issues/11). Carmen reviewed
+  small examples against R covering metrics, residual signs, all comparison
+  options, zero/missing values, unmatched pairs, duplicates and provider labels.
+  The examples agreed and the documented R-compatible behaviour was accepted.
+  All 230 package tests, Ruff linting, formatting and documentation rendering
+  passed after integration with current `main`. Validation tests include 22
+  stored R-reference scenarios. Review and integration used AI assistance under
+  Carmen's direction. No dependencies changed. The next validation review is
+  PR #32 (issue #12), followed by the residual/spatial and multi-method work.
 
 - **15 November 2026, 21:39 UTC — example-data loader:** merged
   [PR #34](https://github.com/de-bias/debiaspy/pull/34), completing

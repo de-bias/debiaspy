@@ -17,9 +17,12 @@ spatial and temporal aggregation and a validation target. Examples include trade
 of goods, Internet traffic, supply chains and other forms of interaction between
 places.
 
-The population coverage measurement API, inverse-penetration adjustment and
-`adjust_selection_rate()` are implemented. Other adjustment and flow-validation
-methods remain under development.
+Implemented functionality includes population coverage measurement,
+inverse-penetration and selection-rate adjustment alongside overall, pair-level,
+distributional and residual/spatial flow validation.
+Multi-method validation helpers prepare and compare several adjusted outputs
+against a shared benchmark. Other adjustment methods and dedicated validation
+plotting functions remain under development.
 
 ## Installation for development
 
@@ -197,6 +200,197 @@ do not constitute an independent validation set.
 See the [development verification guide](docs/development/api-mapping.md#selection-rate-verification)
 for reference checks and interface differences.
 
+## Overall and pair-level flow validation
+
+Use `validate_flow_overall()` for fit metrics and `validate_flow_pairs()` for
+individual origin-destination differences:
+
+```python
+import pandas as pd
+
+from debiaspy import validate_flow_overall, validate_flow_pairs
+
+adjusted = pd.DataFrame(
+    {
+        "origin": ["A", "B"],
+        "destination": ["B", "A"],
+        "flow": [2, 3],
+        "flow_adj": [4, 6],
+    }
+)
+benchmark = pd.DataFrame(
+    {"origin": ["A", "B"], "destination": ["B", "A"], "flow": [5, 7]}
+)
+metrics = validate_flow_overall(adjusted, benchmark, comparisons="all")
+summary = metrics["summary"]
+pairs = validate_flow_pairs(adjusted, benchmark)
+```
+
+Comparison IDs are `adjusted_vs_benchmark`, `raw_vs_benchmark` and
+`raw_vs_adjusted`. The first series is the baseline x; the second is the
+reference y. Canonical signed residuals are **y minus x**, while the retained
+`diff_*` columns in the pair table use first minus second. MAPE is a fraction,
+not a percentage, and omits zero reference flows.
+
+Overall validation defaults to `adjusted_vs_benchmark` and returns a dictionary
+of scalar metrics for one comparison, or a `summary` DataFrame for multiple
+comparisons. `return_joined=True` includes the rows used for each comparison;
+`by_source=True` adds source-specific metrics when adjusted inputs contain
+`mpd_source`. Constant or singleton series have undefined correlation and OLS
+metrics.
+
+Both functions inner-join on `origin` and `destination` only: unmatched pairs
+are excluded, missing keys match, and duplicate keys may expand the result.
+Source labels are carried from the adjusted table but are not join keys.
+Overall validation removes non-finite compared values by default; its default
+`drop_zeros=True` retains strictly positive flows, also excluding negatives.
+Pair-level validation retains zero, negative and missing flows.
+
+## Residual and spatial diagnostics
+
+Use `validate_flow_residuals()` to inspect signed and absolute errors,
+percentage errors, improvement flags, standard-deviation thresholds and the
+worst remaining OD pairs. `signed_residual_reduction` is adjusted minus raw;
+`abs_residual_reduction` is positive when absolute benchmark error decreases.
+
+`validate_flow_residual_structure()` adds correlations, origin- or
+destination-level aggregation, global Moran's I, and optional Local Moran/LISA:
+
+```python
+import pandas as pd
+
+from debiaspy import validate_flow_residuals, validate_flow_residual_structure
+
+adjusted = pd.DataFrame(
+    {
+        "origin": ["A", "B", "C"],
+        "destination": ["X"] * 3,
+        "flow": [10, 10, 10],
+        "flow_adj": [12, 10, 8],
+    }
+)
+benchmark = adjusted[["origin", "destination"]].assign(flow=10)
+neighbors = pd.DataFrame({"area": ["A", "B", "C"], "neighbor": ["B", "C", "A"]})
+residuals = validate_flow_residuals(adjusted, benchmark)
+structure = validate_flow_residual_structure(
+    adjusted,
+    benchmark,
+    area_neighbors=neighbors,
+    local_moran=True,
+    local_moran_seed=123,
+)
+```
+
+`comparison` selects the residual series; signs remain reference minus
+baseline. Flow correlations always use benchmark flows. `spatial_role` selects
+origins or destinations and `residual_aggregation` selects mean or sum.
+Area-level `mean_residual`, `sum_residual` and `mean_abs_residual` describe the
+already aggregated `selected_residual`.
+
+Neighbour links are directed, retain duplicates and self-links, and can have
+positive finite weights. Global Moran includes all finite residual areas in
+its denominator, including islands. Local Moran uses population variance and
+weighted lag sums; it distinguishes `no neighbours`, `undefined`, significant
+quadrants and `not significant`. Seeded conditional permutations are
+reproducible. Optional covariate and geometry tables provide correlations and
+map-ready data. `make_plots=True` returns Matplotlib figures, with a coordinate
+map when both `x_col` and `y_col` are supplied.
+
+## Comparing several adjustment methods
+
+The functions ending in `_methods()` apply an existing validator to each named
+set of adjusted results. They return a dictionary keyed by method name and do
+not introduce different metric calculations.
+
+Use `validate_flow_prepare_outputs()` to attach the original MPD flows before
+comparing results. This small example uses illustrative adjusted estimates:
+
+```python
+import pandas as pd
+
+from debiaspy import (
+    validate_flow_margins,
+    validate_flow_overall_methods,
+    validate_flow_prepare_outputs,
+    validate_flow_residual_methods,
+)
+
+mpd = pd.DataFrame(
+    {
+        "origin": ["A", "A", "B", "B"],
+        "destination": ["X", "Y", "X", "Y"],
+        "flow": [100, 50, 25, 75],
+    }
+)
+benchmark = mpd.assign(flow=[90, 65, 35, 70])
+keys = mpd[["origin", "destination"]]
+adjusted_outputs = {
+    "method_a": keys.assign(flow_adj=[92, 62, 33, 72]),
+    "method_b": keys.assign(flow_adj=[96, 58, 30, 78]),
+}
+prepared = validate_flow_prepare_outputs(adjusted_outputs, mpd)
+overall = validate_flow_overall_methods(prepared, benchmark)
+method_a_metrics = overall["method_a"]["summary"]
+
+# Compare total outflows from each origin rather than individual OD flows.
+margins = validate_flow_margins(prepared, benchmark, role="origin")
+origin_residuals = validate_flow_residual_methods(
+    margins["adjusted_outputs"], margins["benchmark"]
+)
+```
+
+Preparation preserves an existing adjusted-table `flow` column as
+`adjusted_input_flow`, then attaches the original MPD values as `flow`.
+`validate_flow_prepare_output()` prepares just one table. Margin construction
+also supports `role="destination"` for total inflows.
+
+`validate_flow_overall_methods()` defaults to all three comparisons,
+`drop_zeros=False` and `return_joined=False`. These differ from the single-method
+`validate_flow_overall()` defaults; pass explicit options to change them.
+`validate_flow_distribution_methods()` and
+`validate_flow_residual_structure_methods()` provide the equivalent
+distributional and spatial diagnostics. The latter accepts `methods` to select
+methods in a specified order. Other validator options are passed through.
+Method names and dictionary order are retained; errors identify the failing
+method. No additional dependencies are needed.
+
+## Flow-distribution validation
+
+`validate_flow_distribution()` compares each origin's allocation across
+destinations using destination shares, rather than individual flow magnitudes:
+
+```python
+import pandas as pd
+
+from debiaspy import validate_flow_distribution
+
+adjusted = pd.DataFrame(
+    {"origin": ["A", "A"], "destination": ["X", "Y"], "flow_adj": [30, 70]}
+)
+benchmark = pd.DataFrame(
+    {"origin": ["A", "A"], "destination": ["X", "Y"], "flow": [50, 50]}
+)
+result = validate_flow_distribution(adjusted, benchmark, return_od_level=True)
+summary = result["summary"]
+origins = result["origin_level"]
+contributions = result["od_level"]
+```
+
+The default reports `KL(benchmark || adjusted)` and symmetric Jensen–Shannon
+divergence, using natural logarithms. `comparisons="all"` also compares raw
+flows against the benchmark and adjusted flows; include a raw `flow` column
+in the adjusted table for these comparisons. Output comparison names and order
+match the overall validation API.
+
+The union of observed OD pairs defines the support. Missing flows become zero,
+then `epsilon=1e-8` is added before computing shares within each origin.
+Duplicate keys expand the join; they are not aggregated, and source labels are
+ignored. Origins with zero reference totals retain their detail rows but have
+missing origin-level divergences. `weight_by="benchmark_origin_total"` adds
+weighted means using benchmark totals for every comparison.
+`return_origin_level=False` omits origin details; `return_od_level=True`
+includes shares and contributions.
+
 ## Loading example data
 
 With the optional `debiaspydata` companion installed, prepare aligned LAD
@@ -257,8 +451,10 @@ meaningful tests with new or changed functions.
 The source files are organised around the main package tasks: measuring bias,
 adjusting flows, validating outputs, plotting diagnostics and loading example
 data. `measure_bias.py`, `adjust_inverse_penetration.py`,
-`adjust_selection_rate.py` and `example_data.py` are implemented. Most other
-modules remain placeholders. The module list includes:
+`adjust_selection_rate.py`, `example_data.py`,
+`validate_flows.py`, `validate_flow_methods.py` and their shared private
+comparison/distribution helpers are implemented. Most other modules remain
+placeholders. The module layout includes:
 
 - `adjust_all_methods.py`
 - `adjust_coefficient.py`
