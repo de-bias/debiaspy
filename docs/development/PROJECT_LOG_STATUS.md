@@ -24,9 +24,9 @@ detailed tasks and acceptance criteria.
 - **Dependency security:** Pillow 13.0.0 is locked; GitHub reported zero open
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
-- **Public interface:** the bias-measurement functions, inverse-penetration
-  adjustment and overall, pair-level, distributional and residual/spatial flow
-  validation are implemented and exported, including multi-method preparation,
+- **Public interface:** the bias-measurement functions, inverse-penetration and
+  selection-rate adjustment alongside overall, pair-level, distributional and
+  residual/spatial flow validation are implemented and exported, including multi-method preparation,
   margins and validation helpers; other adjustment methods remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
@@ -51,6 +51,14 @@ implemented in `src/debiaspy/adjust_inverse_penetration.py`. It supports origin,
 destination and geometric-mean weighting, with source-specific coverage
 matching when both inputs contain `mpd_source`. It is publicly exported and
 covered by calculation, input-validation and fixed R-reference tests.
+
+`adjust_selection_rate()` is implemented in
+`src/debiaspy/adjust_selection_rate.py` and publicly exported. It supports
+origin, destination and geometric-mean weighting with a normalised area
+covariate, both coverage formats and source-specific matching. The selection
+parameter can be fixed, calibrated against benchmark flows or derived from
+coverage. Results include endpoint weights, missing-weight flags, adjusted
+flows and parameter/calibration diagnostics in DataFrame attributes.
 
 `debiaspy_example_data()` is implemented in `src/debiaspy/example_data.py` and
 publicly exported. It returns aligned OD flows, flow-derived coverage,
@@ -102,10 +110,9 @@ request guidance.
 
 The next planned areas are:
 
-- **Remaining deterministic adjustment methods:** two selection-rate
-  approaches, raking ratio and coefficient regression
-  ([#5](https://github.com/de-bias/debiaspy/issues/5),
-  [#6](https://github.com/de-bias/debiaspy/issues/6),
+- **Remaining deterministic adjustment methods:** selection rate II,
+  raking ratio and coefficient regression
+  ([#6](https://github.com/de-bias/debiaspy/issues/6),
   [#7](https://github.com/de-bias/debiaspy/issues/7) and
   [#8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
@@ -153,8 +160,12 @@ the complete function-level plan.
 ## Known limitations
 
 - The package is not yet a stable release.
-- Adjustment modules other than inverse penetration remain placeholders on
-  `main`.
+- Adjustment modules other than inverse penetration and selection rate remain
+  placeholders on `main`.
+- Selection-rate calibration omits missing adjusted values from loss sums,
+  matching R. An all-missing OD-level loss is therefore zero, not evidence of
+  a good fit. Benchmarks used for calibration are not independent validation
+  data.
 - Overall validation defaults to strictly positive, finite matched flows;
   `drop_zeros=False` includes zero and negative values. With `na_rm=False`,
   metrics retain R's different missing-value rules. Both validators match only
@@ -178,6 +189,21 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **13 December 2026, 18:36 UTC — selection-rate adjustment:** merged Ciro
+  Beneduce's implementation through
+  [PR #35](https://github.com/de-bias/debiaspy/pull/35), completing
+  [issue #5](https://github.com/de-bias/debiaspy/issues/5). Carmen reviewed
+  endpoint weighting, coverage formats, covariate normalisation, fixed
+  parameters, calibration, fallback behaviour, clipping, missing values,
+  duplicates and source-specific matching. All 36 tested scenarios, comprising
+  54 output tables, agreed with the current R implementation. Retained the
+  documented Python interface choices and R-compatible behaviour. All 577
+  package tests passed, including 99 selection-rate tests with fresh R
+  comparisons, alongside Ruff linting, formatting and documentation rendering.
+  The README example ran successfully. Review and integration used AI
+  assistance under Carmen's direction. No dependencies changed. Selection
+  rate II in PR #36 remains for review.
 
 - **13 December 2026, 18:28 UTC — multi-method flow validation:** merged
   Massimiliano Luca's implementation through
