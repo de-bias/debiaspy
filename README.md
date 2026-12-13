@@ -18,8 +18,8 @@ of goods, Internet traffic, supply chains and other forms of interaction between
 places.
 
 The population coverage measurement API, inverse-penetration adjustment, and
-overall, pair-level and residual/spatial flow validation are implemented.
-Other adjustment and validation methods remain under development.
+overall, pair-level, distributional and residual/spatial flow validation are implemented. Other
+adjustment and validation methods remain under development.
 
 ## Installation for development
 
@@ -222,6 +222,73 @@ reproducible. Optional covariate and geometry tables provide correlations and
 map-ready data. `make_plots=True` returns Matplotlib figures, with a coordinate
 map when both `x_col` and `y_col` are supplied.
 
+## Flow-distribution validation
+
+`validate_flow_distribution()` compares each origin's allocation across
+destinations using destination shares, rather than individual flow magnitudes:
+
+```python
+import pandas as pd
+
+from debiaspy import validate_flow_distribution
+
+adjusted = pd.DataFrame(
+    {"origin": ["A", "A"], "destination": ["X", "Y"], "flow_adj": [30, 70]}
+)
+benchmark = pd.DataFrame(
+    {"origin": ["A", "A"], "destination": ["X", "Y"], "flow": [50, 50]}
+)
+result = validate_flow_distribution(adjusted, benchmark, return_od_level=True)
+summary = result["summary"]
+origins = result["origin_level"]
+contributions = result["od_level"]
+```
+
+The default reports `KL(benchmark || adjusted)` and symmetric Jensen–Shannon
+divergence, using natural logarithms. `comparisons="all"` also compares raw
+flows against the benchmark and adjusted flows; include a raw `flow` column
+in the adjusted table for these comparisons. Output comparison names and order
+match the overall validation API.
+
+The union of observed OD pairs defines the support. Missing flows become zero,
+then `epsilon=1e-8` is added before computing shares within each origin.
+Duplicate keys expand the join; they are not aggregated, and source labels are
+ignored. Origins with zero reference totals retain their detail rows but have
+missing origin-level divergences. `weight_by="benchmark_origin_total"` adds
+weighted means using benchmark totals for every comparison.
+`return_origin_level=False` omits origin details; `return_od_level=True`
+includes shares and contributions.
+
+## Loading example data
+
+With the optional `debiaspydata` companion installed, prepare aligned LAD
+travel-to-work inputs with:
+
+```python
+from debiaspy import debiaspy_example_data
+
+example = debiaspy_example_data(n_areas=25, geography="lad", complete_grid=True)
+flows = example["mpd_od"]
+benchmark = example["benchmark_od"]
+coverage = example["coverage"]
+```
+
+Use `geography="msoa"` for MSOA data and `n_areas=None` to retain all
+overlapping areas. Full MSOA grids can be large; begin with a small subset.
+The dictionary also contains `active_users`, `population`, `covariates`,
+`distance`, `od_audit` and `metadata`, plus geography-specific OD aliases.
+Explicit `mpd_path` and `census_path` CSV paths can replace the packaged flows.
+
+As in the R example loader, `coverage` is derived from the selected flows
+before grid completion: `population` is Census origin outflow and `user_count`
+is MPD origin outflow. These are travel-to-work teaching inputs, not resident
+population and total active-user counts. Origins without positive totals in
+both sources are excluded. Missing OD pairs can then be filled with zero and
+identified by the returned row-status columns.
+
+Packaged covariates and centroid distances are used where available. Otherwise
+the loader returns flow-derived covariates and an empty distance table.
+
 ## Development checks
 
 Run the test suite:
@@ -252,8 +319,9 @@ meaningful tests with new or changed functions.
 The source files are organised around the main package tasks: measuring bias,
 adjusting flows, validating outputs, plotting diagnostics and loading example
 data. `measure_bias.py`, `adjust_inverse_penetration.py`, the overall, pair-level
-and residual/spatial functions in `validate_flows.py`, and their private
-helpers are implemented. Most other modules remain placeholders. The layout includes:
+and distributional/residual/spatial functions in `validate_flows.py`, and their shared private
+comparison/distribution helpers are implemented. Most other modules remain
+placeholders. The module layout includes:
 
 - `adjust_all_methods.py`
 - `adjust_coefficient.py`

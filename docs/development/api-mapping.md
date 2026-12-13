@@ -38,10 +38,10 @@ than one public function.
 | `R/adjust_coefficient.R` | `adjust_coefficient.py` | `adjust_coefficient()` | Planned |
 | `R/adjust_multilevel_bayes.R` | `adjust_multilevel_bayes.py` | `adjust_multilevel_bayes()` | Design required |
 | `R/adjust_all_methods.R` | `adjust_all_methods.py` | `adjust_all_methods()` | Planned after individual methods |
-| `R/example-data.R` | `example_data.py` | `debiaspy_example_data()` | Planned |
+| `R/example-data.R` | `example_data.py` | `debiaspy_example_data()` | Implemented |
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_overall()` | Implemented |
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_pairs()` | Implemented |
-| `R/validate_flows.R` | `validate_flows.py` | `validate_flow_distribution()` | Planned |
+| `R/validate_flows.R` | `validate_flows.py` | `validate_flow_distribution()` | Implemented |
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_residuals()` | Implemented |
 | `R/validate_flows.R` | `validate_flows.py` | `validate_flow_residual_structure()` | Implemented |
 | `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_prepare_output()` | Planned |
@@ -147,6 +147,65 @@ Without a seed, a private generator uses fresh entropy rather than consuming
 R or NumPy global RNG state. Plot names and plotted quantities are preserved;
 Matplotlib styling replaces ggplot styling. Exact R condition formatting is
 not reproduced. No new dependencies are needed.
+
+## Flow-distribution validation parity
+
+`validate_flow_distribution()` returns a summary DataFrame and optional
+`origin_level` and `od_level` DataFrames. Comparisons preserve the existing
+IDs and ordering; KL is `KL(y || x)` and JSD uses natural logarithms. Shares,
+KL contributions, JSD contributions and epsilon validation are centralized in
+`distribution_metrics.py` and reused by `measure_bias_distribution()`.
+
+The full OD join uses benchmark row order followed by unmatched adjusted rows,
+including missing-key matches and duplicate expansion. Sources are ignored;
+missing flows become zero before smoothing. Origin output is sorted by origin
+within each comparison. Zero-reference origins have missing KL/JSD but retain
+OD contributions. Weighted means always use positive finite benchmark totals
+and finite metric values, even for `raw_vs_adjusted`. Negative flows are not
+clipped or silently rejected: nonpositive/non-finite smoothed totals fail,
+while negative log arguments warn and yield NaN, following R arithmetic.
+
+Fixed results from 22 executed R scenarios verify numerical agreement at
+relative/absolute tolerance `1e-12`, table names/order, missingness, errors and
+warning presence. The existing measurement tests and a cross-API calculation
+example verify that centralizing the calculations preserves measurement
+behaviour. Python uses explicit DataFrame, real-valued column and boolean
+validation, Python errors/warnings, and `None` for an absent method label.
+Unambiguous weighting prefixes are accepted; `weight_by=None` selects `"none"`.
+
+A deliberate edge-case difference: an empty adjusted DataFrame without the
+optional raw column is accepted if benchmark support exists. R fails while
+assigning a scalar to that empty frame; Python consistently fills absent raw
+flows with zero, as for nonempty input. An empty union still raises ValueError.
+Exact R condition text and aggregated warning counts are not replicated.
+
+## Example-data loader notes
+
+`debiaspy_example_data()` follows R's area ranking, positive-flow
+normalisation, OD-derived coverage and optional grid-completion order. Coverage
+is computed before completing the grid and is not loaded from the companion's
+population-coverage datasets. Optional covariates fall back to flow-derived
+teaching variables; missing centroid support returns an empty distance table.
+
+The Python companion's named CSV assets replace R object/file discovery and
+local environment-variable search paths. Explicit OD CSV paths are supported.
+The current companion supplies centroids rather than precomputed distance
+assets. Metadata source labels identify the Python companion. Boolean controls
+and whole-number area counts are validated explicitly; Python does not coerce
+fractional area counts or accept abbreviated geography names.
+
+The implementation adapts Nick Sweeney's reference contribution and adds the
+optional-data fallbacks and positive-coverage filtering needed for R behaviour.
+No Bayesian implementation or other draft contribution is included.
+
+On 15 November 2026, eight returned tables (MPD, benchmark, coverage, active
+users, population, OD audit, covariates and distance) were compared directly
+against the local R source using the same companion OD files. All matched
+within numerical tolerance for five-area LAD and MSOA selections under three
+settings: observed support, complete grids and complete grids without self
+flows. Distance source labels were excluded because they identify different
+R and Python companion packages. These were manual integration checks; the
+automated tests use small local tables and do not require R or the companion.
 
 ## Functions that will not be carried into the Python API
 
