@@ -1,6 +1,6 @@
 # Project log and status
 
-Last reviewed: 15 November 2026
+Last reviewed: 13 December 2026
 
 ## Purpose
 
@@ -24,15 +24,15 @@ detailed tasks and acceptance criteria.
 - **Dependency security:** Pillow 13.0.0 is locked; GitHub reported zero open
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
-- **Public interface:** the bias-measurement functions and inverse-penetration
-  adjustment are implemented and exported; other adjustment methods and
-  flow-validation interfaces remain planned
+- **Public interface:** the bias-measurement functions, inverse-penetration
+  adjustment and overall/pair-level flow validation are implemented and
+  exported; other adjustment and flow-validation methods remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
 - **Tutorials:** the planned tutorial sequence exists as placeholders and will
   be developed as the corresponding public interfaces stabilise
-- **Example data:** empirical example data are intended to come from the
-  separate `debiaspydata` package
+- **Example data:** `debiaspy_example_data()` prepares aligned LAD/MSOA inputs
+  from the optional `debiaspydata` package or explicit OD CSV paths
 
 ## Implemented functionality
 
@@ -51,8 +51,21 @@ destination and geometric-mean weighting, with source-specific coverage
 matching when both inputs contain `mpd_source`. It is publicly exported and
 covered by calculation, input-validation and fixed R-reference tests.
 
+`debiaspy_example_data()` is implemented in `src/debiaspy/example_data.py` and
+publicly exported. It returns aligned OD flows, flow-derived coverage,
+population and active-user tables, covariates, centroid distances, an OD audit
+and metadata. It supports area selection and optional complete grids, following
+the R loader's coverage construction and filtering order.
+
 The repository also contains the package scaffold, developer tooling,
 contribution guidance and the initial Quarto documentation website.
+
+`validate_flow_overall()` and `validate_flow_pairs()` are implemented in
+`src/debiaspy/validate_flows.py` and publicly exported. Overall validation
+provides metrics for adjusted versus benchmark, raw versus benchmark and raw
+versus adjusted comparisons. Pair-level validation returns matched flows and
+signed differences. Private comparison conventions are shared through
+`flow_comparisons.py`.
 
 ## Active development
 
@@ -74,14 +87,11 @@ The next planned areas are:
   [#6](https://github.com/de-bias/debiaspy/issues/6),
   [#7](https://github.com/de-bias/debiaspy/issues/7) and
   [#8](https://github.com/de-bias/debiaspy/issues/8))
-- **Example-data access:** a consistent Python route to example data through
-  `debiaspydata` ([issue #9](https://github.com/de-bias/debiaspy/issues/9))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
-- **Flow validation:** overall, pair-level, distributional, residual, spatial
-  and multi-method validation
-  ([#11](https://github.com/de-bias/debiaspy/issues/11),
-  [#12](https://github.com/de-bias/debiaspy/issues/12),
+- **Remaining flow validation:** distributional, residual, spatial and
+  multi-method validation
+  ([#12](https://github.com/de-bias/debiaspy/issues/12),
   [#13](https://github.com/de-bias/debiaspy/issues/13) and
   [#14](https://github.com/de-bias/debiaspy/issues/14))
 - **Visualisation:** validation plotting after validation outputs are stable
@@ -127,9 +137,17 @@ the complete function-level plan.
 ## Known limitations
 
 - The package is not yet a stable release.
-- Adjustment modules other than inverse penetration and the flow-validation
-  modules remain placeholders on `main`.
-- The example-data loader has not yet been implemented.
+- Adjustment modules other than inverse penetration remain placeholders on
+  `main`. Distributional, residual, spatial and multi-method flow validation
+  are not yet implemented on `main`.
+- Overall validation defaults to strictly positive, finite matched flows;
+  `drop_zeros=False` includes zero and negative values. With `na_rm=False`,
+  metrics retain R's different missing-value rules. Both validators match only
+  on origin/destination: unmatched pairs are excluded and duplicate keys can
+  expand rows; provider labels are not join keys.
+- The example loader derives coverage from selected travel-to-work outflows,
+  rather than independent population-coverage counts, and excludes origins
+  without positive MPD and Census totals before grid completion, as in R.
 - The Bayesian backend and model-parity strategy have not yet been agreed.
 - The Quarto tutorials are placeholders and do not yet provide a complete
   user-learning pathway.
@@ -137,6 +155,31 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **13 December 2026, 16:18 UTC — overall and pair-level flow validation:**
+  merged Massimiliano Luca's implementation through
+  [PR #31](https://github.com/de-bias/debiaspy/pull/31), completing
+  [issue #11](https://github.com/de-bias/debiaspy/issues/11). Carmen reviewed
+  small examples against R covering metrics, residual signs, all comparison
+  options, zero/missing values, unmatched pairs, duplicates and provider labels.
+  The examples agreed and the documented R-compatible behaviour was accepted.
+  All 230 package tests, Ruff linting, formatting and documentation rendering
+  passed after integration with current `main`. Validation tests include 22
+  stored R-reference scenarios. Review and integration used AI assistance under
+  Carmen's direction. No dependencies changed. The next validation review is
+  PR #32 (issue #12), followed by the residual/spatial and multi-method work.
+
+- **15 November 2026, 21:39 UTC — example-data loader:** merged
+  [PR #34](https://github.com/de-bias/debiaspy/pull/34), completing
+  [issue #9](https://github.com/de-bias/debiaspy/issues/9). Carmen led the
+  implementation with AI assistance, adapting Nick Sweeney's reference code.
+  Added 34 loader test cases and extended the public import check; all 150
+  package tests, linting and formatting passed. Eight returned tables matched
+  R within numerical tolerance across six LAD/MSOA settings, excluding
+  companion-specific distance source labels. Real-data examples included the
+  full LAD grid (313 areas and 97,969 pairs). Carmen checked LAD and MSOA
+  examples in Jupyter. No dependencies changed. Raking PR #25 remains pending
+  team decisions on clipping and zero-flow behaviour.
 
 - **15 November 2026 — Pillow security update:** merged
   [PR #29](https://github.com/de-bias/debiaspy/pull/29) after the inverse
