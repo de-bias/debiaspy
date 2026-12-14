@@ -52,7 +52,9 @@ def adjust_raking_ratio(
         Convergence tolerance on the largest absolute scale-factor change.
     clip_min, clip_max:
         Bounds applied to ``weight_ipf`` after IPF. Adjusted flows are then
-        recomputed as ``flow_adj = flow * weight_ipf``.
+        recomputed as ``flow_adj = flow * weight_ipf``. If clipping changes
+        any finite weight, ``ipf_converged`` is False because the returned
+        flows may no longer match the target margins.
     keep_cols:
         Optional extra columns from ``mpd_od_df`` to retain in the output.
 
@@ -61,7 +63,25 @@ def adjust_raking_ratio(
     pandas.DataFrame
         A copy with ``flow``, ``flow_adj`` and ``weight_ipf``, plus any carried
         identifier columns. Attributes ``ipf_converged`` and ``ipf_iterations``
-        summarise convergence across strata.
+        summarise convergence across strata. ``ipf_converged`` is True only
+        when every fitted stratum meets the stopping criterion and no finite
+        weight is changed by clipping. ``ipf_iterations`` is the largest
+        iteration count across strata.
+
+    Notes
+    -----
+    IPF rescales existing flows; it cannot turn an observed zero into a
+    positive flow. A positive target for an origin or destination whose
+    observed flows are all zero raises ValueError. An individual zero-flow
+    cell can remain in an otherwise supported fit: its adjusted flow stays
+    zero and its weight is set to 1 before clipping. This is a neutral
+    convention because a zero flow does not identify a unique multiplier.
+
+    Check ``result.attrs["ipf_converged"]`` before interpreting the output.
+    Reaching ``max_iter`` without meeting ``tol`` returns the current result
+    with this flag set to False. Clipping can also set it to False, even if
+    IPF met the stopping criterion before clipping. In either case, inspect
+    the returned margins against the targets rather than assuming a match.
     """
     _validate_controls(max_iter, tol, clip_min, clip_max)
     _require_dataframe(mpd_od_df, "mpd_od_df")
