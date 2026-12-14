@@ -25,7 +25,7 @@ detailed tasks and acceptance criteria.
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
 - **Public interface:** the bias-measurement functions, inverse-penetration,
-  selection-rate and selection-rate II adjustments alongside overall,
+  selection-rate, selection-rate II and raking-ratio adjustments alongside overall,
   pair-level, distributional and residual/spatial flow validation are
   implemented and exported, including multi-method preparation, margins and
   validation helpers; other adjustment methods remain planned
@@ -69,6 +69,14 @@ counts are summed by area/source/group before calculating penetration.
 The curvature parameter `k` can be fixed, calibrated against benchmark flows
 or left at its default of 1. Results include endpoint weights, adjusted flows
 and parameter/calibration diagnostics in DataFrame attributes.
+
+`adjust_raking_ratio()` is implemented in
+`src/debiaspy/adjust_raking_ratio.py` and publicly exported. It uses iterative
+proportional fitting to match origin and/or destination totals supplied
+directly or derived from a benchmark. Optional groups are fitted independently.
+Results include `weight_ipf`, `flow_adj` and the `ipf_converged` and
+`ipf_iterations` attributes. Clipping is applied to weights before adjusted
+flows are recalculated, preserving `flow_adj = flow * weight_ipf`.
 
 `debiaspy_example_data()` is implemented in `src/debiaspy/example_data.py` and
 publicly exported. It returns aligned OD flows, flow-derived coverage,
@@ -120,10 +128,8 @@ request guidance.
 
 The next planned areas are:
 
-- **Remaining deterministic adjustment methods:** raking ratio and
-  coefficient regression
-  ([#7](https://github.com/de-bias/debiaspy/issues/7) and
-  [#8](https://github.com/de-bias/debiaspy/issues/8))
+- **Remaining deterministic adjustment method:** coefficient regression
+  ([issue #8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
 - **Visualisation:** validation plotting after validation outputs are stable
@@ -169,8 +175,13 @@ the complete function-level plan.
 ## Known limitations
 
 - The package is not yet a stable release.
-- Adjustment modules other than inverse penetration, selection rate and
-  selection rate II remain placeholders on `main`.
+- Coefficient regression, the all-method adjustment orchestrator and Bayesian
+  adjustment remain placeholders on `main`.
+- Raking results can have `ipf_converged=False` when fitting reaches its
+  iteration limit or clipping changes a finite weight. Inspect the returned
+  margins before interpreting them as matching targets. Positive targets with
+  all-zero observed-flow support raise an error. Individual zero-flow cells
+  remain zero, with weight 1 under default clipping.
 - Selection-rate calibration omits missing adjusted values from loss sums,
   matching R. An all-missing OD-level loss is therefore zero, not evidence of
   a good fit. Benchmarks used for calibration are not independent validation
@@ -202,6 +213,21 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **14 December 2026, 12:28 UTC — raking-ratio adjustment:** merged Antonio
+  Desiderio's implementation through
+  [PR #25](https://github.com/de-bias/debiaspy/pull/25), completing
+  [issue #7](https://github.com/de-bias/debiaspy/issues/7). Carmen reviewed
+  origin and destination targets, combined margins, benchmark-derived targets,
+  independent groups, convergence, clipping and zero-flow handling. Retained
+  the implemented calculations and clarified the function documentation,
+  README and API mapping: clipped weights determine adjusted flows, clipping
+  that changes a finite weight marks non-convergence, unsupported positive
+  targets raise an error and individual zero-flow cells retain weight 1 under
+  default clipping. All 681 package tests, Ruff linting, formatting and
+  documentation rendering passed after integration with current `main`.
+  The README example ran successfully. Review and integration used AI
+  assistance under Carmen's direction. No dependencies changed.
 
 - **13 December 2026, 18:43 UTC — selection-rate II adjustment:** merged Ciro
   Beneduce's implementation through
