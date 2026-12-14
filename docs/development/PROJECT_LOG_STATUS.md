@@ -1,6 +1,6 @@
 # Project log and status
 
-Last reviewed: 13 December 2026
+Last reviewed: 14 December 2026
 
 ## Purpose
 
@@ -24,10 +24,11 @@ detailed tasks and acceptance criteria.
 - **Dependency security:** Pillow 13.0.0 is locked; GitHub reported zero open
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
-- **Public interface:** the bias-measurement functions, inverse-penetration and
-  selection-rate adjustment alongside overall, pair-level, distributional and
-  residual/spatial flow validation are implemented and exported, including multi-method preparation,
-  margins and validation helpers; other adjustment methods remain planned
+- **Public interface:** the bias-measurement functions, inverse-penetration,
+  selection-rate and selection-rate II adjustments alongside overall,
+  pair-level, distributional and residual/spatial flow validation are
+  implemented and exported, including multi-method preparation, margins and
+  validation helpers; other adjustment methods remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
 - **Tutorials:** the planned tutorial sequence exists as placeholders and will
@@ -59,6 +60,15 @@ covariate, both coverage formats and source-specific matching. The selection
 parameter can be fixed, calibrated against benchmark flows or derived from
 coverage. Results include endpoint weights, missing-weight flags, adjusted
 flows and parameter/calibration diagnostics in DataFrame attributes.
+
+`adjust_selection_rate2()` is implemented in
+`src/debiaspy/adjust_selection_rate2.py` and publicly exported. It supports
+both coverage formats, optional population strata, source-specific matching
+and origin, destination or geometric-mean weighting. Population and user
+counts are summed by area/source/group before calculating penetration.
+The curvature parameter `k` can be fixed, calibrated against benchmark flows
+or left at its default of 1. Results include endpoint weights, adjusted flows
+and parameter/calibration diagnostics in DataFrame attributes.
 
 `debiaspy_example_data()` is implemented in `src/debiaspy/example_data.py` and
 publicly exported. It returns aligned OD flows, flow-derived coverage,
@@ -110,10 +120,9 @@ request guidance.
 
 The next planned areas are:
 
-- **Remaining deterministic adjustment methods:** selection rate II,
-  raking ratio and coefficient regression
-  ([#6](https://github.com/de-bias/debiaspy/issues/6),
-  [#7](https://github.com/de-bias/debiaspy/issues/7) and
+- **Remaining deterministic adjustment methods:** raking ratio and
+  coefficient regression
+  ([#7](https://github.com/de-bias/debiaspy/issues/7) and
   [#8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
@@ -160,12 +169,16 @@ the complete function-level plan.
 ## Known limitations
 
 - The package is not yet a stable release.
-- Adjustment modules other than inverse penetration and selection rate remain
-  placeholders on `main`.
+- Adjustment modules other than inverse penetration, selection rate and
+  selection rate II remain placeholders on `main`.
 - Selection-rate calibration omits missing adjusted values from loss sums,
   matching R. An all-missing OD-level loss is therefore zero, not evidence of
   a good fit. Benchmarks used for calibration are not independent validation
   data.
+- Selection rate II can reduce observed flows. Zero penetration produces a
+  missing weight and adjusted flow, while full penetration gives weight 1,
+  matching R. Calibration matches OD keys without source or group keys and
+  selects one parameter for the entire call.
 - Overall validation defaults to strictly positive, finite matched flows;
   `drop_zeros=False` includes zero and negative values. With `na_rm=False`,
   metrics retain R's different missing-value rules. Both validators match only
@@ -189,6 +202,22 @@ the complete function-level plan.
   evaluation as adjustment and validation functions are implemented.
 
 ## Recent milestones
+
+- **13 December 2026, 18:43 UTC — selection-rate II adjustment:** merged Ciro
+  Beneduce's implementation through
+  [PR #36](https://github.com/de-bias/debiaspy/pull/36), completing
+  [issue #6](https://github.com/de-bias/debiaspy/issues/6). Carmen reviewed
+  endpoint weighting, coverage formats, population groups, aggregation of
+  repeated coverage records, fixed parameters, calibration, clipping, missing
+  values and source-specific matching. All 28 tested scenarios, comprising
+  42 output tables, agreed with the current R implementation. Retained the
+  documented Python interface choices and R-compatible behaviour. All 667
+  package tests passed, including 90 selection-rate II tests with fresh R
+  comparisons, alongside Ruff linting, formatting and documentation rendering.
+  The README example ran successfully. Integration preserved both selection-rate
+  methods and the validation documentation; shared helpers and dependencies
+  were unchanged. Review and integration used AI assistance under Carmen's
+  direction.
 
 - **13 December 2026, 18:36 UTC — selection-rate adjustment:** merged Ciro
   Beneduce's implementation through
