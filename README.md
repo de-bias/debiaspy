@@ -413,6 +413,28 @@ reproducible. Optional covariate and geometry tables provide correlations and
 map-ready data. `make_plots=True` returns Matplotlib figures, with a coordinate
 map when both `x_col` and `y_col` are supplied.
 
+## Validation plots
+
+`validate_flow_plot_metrics()`, `validate_flow_plot_residuals()`,
+`validate_flow_plot_scatter()`, `validate_flow_plot_residual_bands()`,
+`validate_flow_plot_distribution()`,
+`validate_flow_plot_distribution_pairwise()`,
+`validate_flow_plot_structure()` and `validate_flow_plot_lisa_map()` draw
+those validation results. Each function returns a Matplotlib figure and
+applies a paper style only while that figure is created.
+
+```python
+from debiaspy import validate_flow_plot_residuals
+
+figure = validate_flow_plot_residuals(residuals)
+figure.savefig("residuals.png")
+```
+
+`y_transform="pseudo_log"` uses Matplotlib's `asinh` scale. Pass
+`"identity"` to keep the residual units. `validate_flow_plot_lisa_map()`
+needs the optional GeoPandas extra (`uv sync --extra plot`) and boundary
+polygons supplied by the caller.
+
 ## Comparing several adjustment methods
 
 The functions ending in `_methods()` apply an existing validator to each named

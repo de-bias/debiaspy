@@ -25,10 +25,11 @@ detailed tasks and acceptance criteria.
   Dependabot alerts when checked on 15 November 2026
 - **Package layout:** `src` layout with a flat set of public modules
 - **Public interface:** the bias-measurement functions, inverse-penetration,
-  selection-rate, selection-rate II and raking-ratio adjustments alongside overall,
-  pair-level, distributional and residual/spatial flow validation are
-  implemented and exported, including multi-method preparation, margins and
-  validation helpers; other adjustment methods remain planned
+  selection-rate, selection-rate II and raking-ratio adjustments, the flow
+  validation helpers and the eight validation plots are implemented and
+  exported. The LISA map needs the optional `plot` extra (`geopandas`).
+  Coefficient regression, the all-method orchestrator and Bayesian adjustment
+  remain planned
 - **Documentation:** the README, contribution guidance, development workflow,
   testing guide, API mapping and Quarto website structure are in place
 - **Tutorials:** the planned tutorial sequence exists as placeholders and will
@@ -114,6 +115,14 @@ residual-structure validators across named methods. They reuse the individual
 validators and preserve method names and order. Integration tests exercise
 complete workflows with the real validators.
 
+The eight functions in `plot_validation.py` are implemented and publicly
+exported. They plot overall metrics, residual violins and scatterplots,
+residual-severity bands, distributional summaries, residual-structure
+diagnostics and a Local Moran map. Figures use a paper Matplotlib style
+applied only while each figure is built. Residual violins requested with
+`y_transform="pseudo_log"` use Matplotlib's native `asinh` scale. The map
+requires the optional `plot` extra.
+
 ## Active development
 
 The immediate development programme is organised through GitHub issues. Work
@@ -132,8 +141,6 @@ The next planned areas are:
   ([issue #8](https://github.com/de-bias/debiaspy/issues/8))
 - **Multi-method adjustment:** an orchestrator after the individual adjustment
   methods are stable ([issue #10](https://github.com/de-bias/debiaspy/issues/10))
-- **Visualisation:** validation plotting after validation outputs are stable
-  ([issue #15](https://github.com/de-bias/debiaspy/issues/15))
 - **Bayesian adjustment:** agreement on the Python backend and parity strategy
   before implementation ([issue #16](https://github.com/de-bias/debiaspy/issues/16))
 - **Tutorials:** development of the Quarto tutorials after their corresponding
@@ -206,6 +213,10 @@ the complete function-level plan.
 - The example loader derives coverage from selected travel-to-work outflows,
   rather than independent population-coverage counts, and excludes origins
   without positive MPD and Census totals before grid completion, as in R.
+- Validation violins use Matplotlib's `asinh` scale when
+  `y_transform="pseudo_log"`. That is the agreed difference from R's
+  `scales::transform_pseudo_log()` (`arcsinh(x / 2)` versus `arcsinh(x)`).
+  The LISA map is unavailable until the `plot` extra is installed.
 - The Bayesian backend and model-parity strategy have not yet been agreed.
 - The Quarto tutorials are placeholders and do not yet provide a complete
   user-learning pathway.
