@@ -34,7 +34,7 @@ than one public function.
 | `R/adjust_inverse_penetration.R` | `adjust_inverse_penetration.py` | `adjust_inverse_penetration()` | Implemented |
 | `R/adjust_selection_rate.R` | `adjust_selection_rate.py` | `adjust_selection_rate()` | Implemented |
 | `R/adjust_selection_rate2.R` | `adjust_selection_rate2.py` | `adjust_selection_rate2()` | Implemented |
-| `R/adjust_raking_ratio.R` | `adjust_raking_ratio.py` | `adjust_raking_ratio()` | Planned |
+| `R/adjust_raking_ratio.R` | `adjust_raking_ratio.py` | `adjust_raking_ratio()` | Implemented |
 | `R/adjust_coefficient.R` | `adjust_coefficient.py` | `adjust_coefficient()` | Planned |
 | `R/adjust_multilevel_bayes.R` | `adjust_multilevel_bayes.py` | `adjust_multilevel_bayes()` | Design required |
 | `R/adjust_all_methods.R` | `adjust_all_methods.py` | `adjust_all_methods()` | Planned after individual methods |
@@ -108,6 +108,27 @@ and a non-empty sequence of valid comparison IDs. `method_name=None` represents
 the missing R method label. Pandas uses positional indices and NaN for numeric
 missing values. Error and warning classes are Python equivalents of R
 conditions; exact R message formatting is not reproduced.
+
+## Raking-ratio behaviour
+
+`adjust_raking_ratio()` uses iterative proportional fitting to match selected
+origin and/or destination totals, with independent fits when `group_cols` is
+supplied. Explicit target tables override the corresponding benchmark-derived
+margins. Inputs are not modified.
+
+Weights are clipped only after fitting, then adjusted flows are recomputed as
+`flow_adj = flow * weight_ipf`. Changing any finite weight through clipping
+sets `ipf_converged=False`, since the returned margins may no longer match
+their targets. Reaching the iteration limit without meeting the stopping
+criterion also returns `ipf_converged=False`. The overall flag combines all
+strata, and `ipf_iterations` is the maximum iteration count across strata.
+Users should inspect both this flag and the returned margins.
+
+Observed zeros remain zero. A positive origin or destination target with
+all-zero observed-flow support raises an informative error. An individual
+zero-flow cell in an otherwise supported fit has weight 1 before clipping
+and adjusted flow zero. Existing tests cover clipping, non-convergence,
+unsupported positive targets and individual zero-flow cells.
 
 ## Multi-method validation
 

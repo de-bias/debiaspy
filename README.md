@@ -18,7 +18,8 @@ of goods, Internet traffic, supply chains and other forms of interaction between
 places.
 
 Implemented functionality includes population coverage measurement,
-inverse-penetration, selection-rate and selection-rate II adjustment alongside
+inverse-penetration, selection-rate, selection-rate II and raking-ratio
+adjustment alongside
 overall, pair-level,
 distributional and residual/spatial flow validation.
 Multi-method validation helpers prepare and compare several adjusted outputs
@@ -100,6 +101,59 @@ residual_bias = validate_bias_residual_structure(
 `measure_bias()` returns a DataFrame. The other two functions return
 dictionaries containing summary and area-level DataFrames, along with any
 optional diagnostics requested by the user.
+
+## Raking-ratio adjustment
+
+`adjust_raking_ratio()` adjusts observed origin-destination flows with
+iterative proportional fitting so selected origin and/or destination margins
+match supplied targets. Targets may be provided directly or derived from a
+benchmark OD table. Optional `group_cols` run the fit independently within
+each stratum.
+
+```python
+import pandas as pd
+from debiaspy import adjust_raking_ratio
+
+mpd_od = pd.DataFrame(
+    {
+        "origin": ["A", "A", "B", "B"],
+        "destination": ["X", "Y", "X", "Y"],
+        "flow": [10.0, 20.0, 30.0, 40.0],
+    }
+)
+origin_targets = pd.DataFrame({"origin": ["A", "B"], "target": [60.0, 40.0]})
+destination_targets = pd.DataFrame({"destination": ["X", "Y"], "target": [50.0, 50.0]})
+
+adjusted = adjust_raking_ratio(
+    mpd_od_df=mpd_od,
+    origin_targets=origin_targets,
+    destination_targets=destination_targets,
+)
+```
+
+The returned DataFrame includes the original `flow`, the adjusted `flow_adj`
+and the multiplicative `weight_ipf`. Convergence is reported in
+`adjusted.attrs["ipf_converged"]` and `adjusted.attrs["ipf_iterations"]`.
+
+Always check `adjusted.attrs["ipf_converged"]` before interpreting the result.
+If the iteration limit is reached before the stopping criterion is met, the
+function returns its current estimates with this flag set to `False`. For
+grouped fits, every stratum must converge for the overall flag to be `True`;
+`ipf_iterations` records the largest iteration count across strata.
+
+`clip_min` and `clip_max` bound the weights after fitting. The adjusted flows
+are then recalculated so that `flow_adj = flow * weight_ipf`. If clipping
+changes a finite weight, `ipf_converged` is set to `False`: the returned flows
+may no longer match the targets, even if fitting had converged beforehand.
+When the flag is `False`, inspect the returned origin/destination totals
+against the requested targets.
+
+IPF multiplies existing flows and cannot create a positive flow from an
+observed zero. A positive target for an origin or destination with all-zero
+observed flows therefore raises an informative error. An individual zero-flow
+cell is allowed when the remaining flows support the adjustment. Its adjusted
+flow remains zero, with weight 1 under default clipping. The weight of 1 is
+a neutral convention, not an estimated multiplier for that zero-flow cell.
 
 ## Inverse-penetration adjustment
 
@@ -514,7 +568,8 @@ meaningful tests with new or changed functions.
 The source files are organised around the main package tasks: measuring bias,
 adjusting flows, validating outputs, plotting diagnostics and loading example
 data. `measure_bias.py`, `adjust_inverse_penetration.py`,
-`adjust_selection_rate.py`, `adjust_selection_rate2.py`, `example_data.py`,
+`adjust_selection_rate.py`, `adjust_selection_rate2.py`, `adjust_raking_ratio.py`,
+`example_data.py`,
 `validate_flows.py`, `validate_flow_methods.py` and their shared private
 comparison/distribution helpers are implemented. Most other modules remain
 placeholders. The module layout includes:
