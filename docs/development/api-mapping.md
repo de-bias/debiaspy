@@ -51,14 +51,14 @@ than one public function.
 | `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_distribution_methods()` | Implemented |
 | `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_residual_structure_methods()` | Implemented |
 | `R/validate_flow_methods.R` | `validate_flow_methods.py` | `validate_flow_margins()` | Implemented |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_metrics()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_residuals()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_scatter()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_residual_bands()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_distribution()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_distribution_pairwise()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_structure()` | Planned |
-| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_lisa_map()` | Planned |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_metrics()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_residuals()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_scatter()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_residual_bands()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_distribution()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_distribution_pairwise()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_structure()` | Implemented |
+| `R/plot_validation.R` | `plot_validation.py` | `validate_flow_plot_lisa_map()` | Implemented |
 
 `debiasR_example_data()` is renamed `debiaspy_example_data()` because the R
 package name should not appear in the Python API.

@@ -46,6 +46,11 @@ dev = [
 Homepage = "https://github.com/de-bias/debiaspy"
 Issues = "https://github.com/de-bias/debiaspy/issues"
 
+[project.optional-dependencies]
+plot = [
+    "geopandas>=1.1.4",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/debiaspy"]
 
